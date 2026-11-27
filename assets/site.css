@@ -1,0 +1,75 @@
+/* Islamic Times preview – page frame. Palette and type follow the Islamic Times child theme (assets/css/main.css, 21 Nov 2026). */
+@font-face { font-family: "EB Garamond 12"; src: url("fonts/EBGaramond12-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "EB Garamond 12"; src: url("fonts/EBGaramond12-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Open Sans"; src: url("fonts/OpenSans-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Open Sans"; src: url("fonts/OpenSans-Semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Open Sans"; src: url("fonts/OpenSans-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("fonts/BarlowCondensed-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("fonts/BarlowCondensed-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root {
+	--ink: #111111; --ink-soft: #2e2e2e; --muted: #5e5e5e; --line: #d6d6d6; --line-soft: #ebebeb;
+	--paper: #ffffff; --tint: #f4f4f4;
+	--serif: "EB Garamond 12", Garamond, Georgia, serif;
+	--sans: "Open Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+	--nav: "Barlow Condensed", "Open Sans", system-ui, sans-serif;
+	--gutter: clamp(16px, 3vw, 32px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 1rem; line-height: 1.6; overflow-x: hidden; }
+a { color: inherit; }
+img { max-width: 100%; height: auto; }
+
+.it-preview-bar { background: var(--ink); color: #fff; text-align: center; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; padding: 6px var(--gutter); }
+
+.it-masthead { text-align: center; padding: clamp(20px, 3.2vw, 36px) var(--gutter) clamp(14px, 2vw, 22px); border-bottom: 1px solid var(--line); }
+.it-wordmark { font-family: var(--serif); font-weight: 400; font-size: clamp(2.35rem, 1.4rem + 4.2vw, 4.6rem); line-height: 1; letter-spacing: -.01em; margin: 0; }
+.it-wordmark a { text-decoration: none; color: var(--ink); }
+.it-tagline { margin: 10px 0 0; font-size: .8125rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.it-tagline::before, .it-tagline::after { content: ""; display: inline-block; width: 28px; height: 1px; background: var(--ink); vertical-align: middle; margin-inline: 12px; }
+.it-nav { display: flex; justify-content: center; gap: 24px; border-bottom: 3px double var(--line); padding: 0 var(--gutter); }
+.it-nav a { font-family: var(--nav); font-size: 1.05rem; font-weight: 500; text-decoration: none; padding: 10px 2px; border-bottom: 2px solid transparent; }
+.it-nav a[aria-current] { border-bottom-color: var(--ink); }
+
+.it-kicker { margin: 0 0 8px; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.it-kicker a { text-decoration: none; }
+.it-kicker span { color: var(--muted); font-weight: 600; margin-left: 8px; }
+.it-kicker a + span { margin-left: 10px; }
+
+/* map page head – overrides the IZ head in karte.css */
+.iz-reise-kopf { text-align: center; margin-inline: auto; }
+.iz-reise-kopf .iz-reise-titel, .iz-v2-h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(2rem, 1.5rem + 1.8vw, 3rem); line-height: 1.1; margin: 0; color: var(--ink); }
+.iz-reise-einleitung p { font-family: var(--serif); font-style: italic; font-size: 1.2rem; color: var(--ink-soft); margin: 6px 0 0; }
+.iz-reise-liste h2 { font-family: var(--serif); font-weight: 400; }
+
+/* article */
+.it-article { max-width: 720px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) var(--gutter) 64px; }
+.it-article .it-kicker { text-align: center; }
+.it-title { font-family: var(--serif); font-weight: 400; font-size: clamp(2rem, 1.5rem + 1.8vw, 3rem); line-height: 1.12; text-align: center; margin: 0 0 14px; }
+.it-dek { font-family: var(--serif); font-style: italic; font-size: 1.25rem; line-height: 1.45; text-align: center; color: var(--ink-soft); margin: 0 0 16px; }
+.it-byline { text-align: center; font-size: .85rem; color: var(--muted); margin: 0 0 28px; }
+.it-figure { margin: 0 0 24px; }
+.it-figure img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.it-figure figcaption { font-size: .75rem; color: var(--muted); margin-top: 6px; }
+.it-placeholder { aspect-ratio: 16 / 9; background: var(--tint) repeating-linear-gradient(45deg, transparent 0 14px, rgba(0,0,0,.035) 14px 28px); border: 1px solid var(--line-soft); }
+.it-translated { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); padding: 10px 0; margin: 0 0 28px; font-size: .85rem; color: var(--ink-soft); }
+.it-translated p { margin: 0; }
+.it-note { background: var(--tint); padding: 12px 16px; font-size: .9rem; }
+.it-body { font-family: var(--serif); font-size: 1.2rem; line-height: 1.65; }
+.it-body h4, .it-body h2 { font-family: var(--serif); font-weight: 400; }
+.it-body h4 { font-style: italic; font-size: 1.3rem; line-height: 1.45; margin: 0 0 1.2em; }
+.it-body h2 { font-size: 1.55rem; margin: 1.6em 0 .5em; }
+.it-body p { margin: 0 0 1.05em; }
+.it-body a { text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.it-back { margin-top: 40px; font-size: .9rem; font-weight: 600; }
+
+.it-footer { border-top: 3px double var(--line); padding: 32px var(--gutter) 48px; max-width: 1240px; margin: 0 auto; color: var(--muted); font-size: .85rem; }
+.it-footer p { max-width: 70ch; }
+.it-wordmark--footer { font-size: 2rem; color: var(--ink); }
+
+@media (max-width: 600px) {
+	.it-tagline { font-size: .6875rem; letter-spacing: .1em; }
+	.it-tagline::before, .it-tagline::after { display: none; }
+	.it-body { font-size: 1.1rem; }
+}

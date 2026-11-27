@@ -1,0 +1,916 @@
+/* Islamic Times preview – map styles adapted from islamische-zeitung.de/reiseblog-karte/ (css/reiseblog/karte.css, 28 Oct 2026).
+   The IZ tokens are mapped onto the Islamic Times black-and-white palette below. */
+:root {
+	--iz-rot: #111111; --iz-rot-hover: #000000;
+	--iz-text: #111111; --iz-text-muted: #5e5e5e;
+	--iz-border: #e3e3e3; --iz-border-soft: #ebebeb;
+	--iz-weiss: #ffffff; --iz-flaeche: #f4f4f4;
+	--iz-geo-berg-mittel: #d6d6d6; --iz-geo-berg-hoch: #c4c4c4; --iz-geo-wasser: #5f6b73;
+	--fs-xs: 0.75rem; --fs-sm: 0.875rem; --fs-base: 1rem; --fs-md: 1.125rem; --fs-lg: 1.375rem; --fs-xl: 1.75rem;
+	--sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-6: 24px; --sp-8: 32px; --sp-12: 48px; --sp-16: 64px;
+	--r-standard: 0; --r-klein: 0; --r-rund: 50%;
+}
+/* REISEBLOG-KARTE · GESTALTUNG
+ * Ziel: wp-content/themes/iz-2025-child/css/reiseblog/karte.css
+ *
+ * Gebaut am 2026-10-06, Auftrag A-0922 (Block R-05).
+ *
+ * ⟲ 2026-10-27, NEUGESTALTUNG nach Rueckmeldung Christian („ufert nach
+ * rechts und links aus", „Zahlen darauf komisch", „Reiseberichte da unten
+ * dran sieht gar nicht aus"). Sicherung der Vorfassung:
+ * private/sicherungen/landkarte-gestaltung-20261027/karte.css.
+ *  - Seite in einen Inhaltsrahmen (1280 px, Rand 16 px) gefasst - vorher
+ *    lief sie randlos von Fensterkante zu Fensterkante.
+ *  - Markierungen ohne Zahlen: Punkt, Punkt mit Ring, Buendel.
+ *  - Liste als Laenderabschnitte mit Bildkarten.
+ *
+ * Farben ausschliesslich aus css/iz-tokens.css (GESTALTUNG.md). Keine neue
+ * Farbe. Unveraendert gelten die beiden gemessenen Kontrastentscheidungen:
+ *  a) Land/Meer traegt die KUESTENLINIE (--iz-text-muted auf Meer 3,59:1).
+ *  b) Kartenbeschriftung durchgehend --iz-text.
+ * MARKENROT BLEIBT MARKIERUNG, NIE FLAECHE.
+ */
+
+.iz-reise {
+	--iz-reise-schatten: 0 1px 3px rgba(17, 17, 17, .10), 0 8px 24px rgba(17, 17, 17, .12);
+	max-width: calc(1280px + 2 * var(--sp-4));
+	margin: 0 auto;
+	padding: var(--sp-8) var(--sp-4) var(--sp-16);
+}
+
+.iz-reise *,
+.iz-reise *::before,
+.iz-reise *::after {
+	box-sizing: border-box;
+}
+
+/* --- Kopf ---------------------------------------------------------- */
+.iz-reise-kopf {
+	display: grid;
+	gap: var(--sp-2);
+	margin-bottom: var(--sp-6);
+	max-width: 46rem;
+}
+
+.iz-reise-dachzeile {
+	margin: 0;
+	font-size: var(--fs-xs);
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: var(--iz-rot);
+	font-weight: 600;
+}
+
+.iz-reise-kopf .iz-reise-titel {
+	margin: 0;
+	text-wrap: balance;
+}
+
+.iz-reise-einleitung {
+	color: var(--iz-text);
+	font-size: var(--fs-md);
+	line-height: 1.55;
+	max-width: 60ch;
+}
+.iz-reise-einleitung p { margin: 0; }
+
+.iz-reise-kennzahlen {
+	margin: 0;
+	font-size: var(--fs-sm);
+	color: var(--iz-text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+/* --- Kartenbuehne ------------------------------------------------- */
+.iz-reise-buehne {
+	position: relative;
+	border: 1px solid var(--iz-border);
+	border-radius: var(--r-standard);
+	background: var(--iz-border-soft);
+	overflow: hidden;
+	/* „clip" statt nur „hidden": das doppelt grosse SVG darf die Buehne
+	   nicht scrollbar machen (Fokus auf einen Punkt verschob sonst den
+	   Inhalt). */
+	overflow: clip;
+	/* ⟲ 2026-10-27 (3): Ein Finger scrollt die Seite, zwei Finger bewegen
+	   die Karte (karte.js, Touch-Ereignisse). Vorher „none": die Seite
+	   liess sich ueber der Karte nicht scrollen. */
+	touch-action: pan-x pan-y;
+	width: 100%;
+	height: clamp(440px, 74vh, 760px);
+}
+
+.iz-reise-buehne:focus-visible {
+	outline: 3px solid var(--iz-rot);
+	outline-offset: 2px;
+}
+
+/* Das SVG ist doppelt so gross wie die Buehne (je 50 % vorgezeichneter
+   Rand); waehrend einer Bewegung verschiebt es nur ein Transform. */
+.iz-reise-karte {
+	position: absolute;
+	left: -50%;
+	top: -50%;
+	display: block;
+	width: 200%;
+	height: 200%;
+	transform-origin: 0 0;
+	will-change: transform;
+	cursor: grab;
+}
+.iz-reise-buehne.iz-reise-greift .iz-reise-karte { cursor: grabbing; }
+
+/* Telefon: Karte von Kante zu Kante, hochkant. */
+@media (max-width: 700px) {
+	.iz-reise { padding-top: var(--sp-6); }
+	.iz-reise-buehne {
+		width: auto;
+		margin-inline: calc(-1 * var(--sp-4));
+		border-radius: 0;
+		border-inline: 0;
+		height: clamp(420px, 70dvh, 620px);
+	}
+}
+
+/* --- Geometrie-Ebenen (unveraendert) ------------------------------- */
+.iz-reise-meer       { fill: var(--iz-geo-wasser); opacity: .28; }
+.iz-reise-land       { fill: var(--iz-border); }
+.iz-reise-tiefland   { fill: var(--iz-border-soft); }
+.iz-reise-berg-mittel{ fill: var(--iz-geo-berg-mittel); }
+.iz-reise-berg-hoch  { fill: var(--iz-geo-berg-hoch); }
+
+.iz-reise-bergkontur {
+	fill: none;
+	stroke: var(--iz-text-muted);
+	stroke-width: .6;
+	stroke-opacity: .5;
+	vector-effect: non-scaling-stroke;
+}
+.iz-reise-schraffurlinie { stroke: var(--iz-text-muted); }
+
+.iz-reise-see {
+	fill: var(--iz-geo-wasser);
+	stroke: var(--iz-geo-wasser);
+	stroke-width: .5;
+	vector-effect: non-scaling-stroke;
+}
+.iz-reise-fluss {
+	fill: none;
+	stroke: var(--iz-geo-wasser);
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+.iz-reise-kueste {
+	fill: none;
+	stroke: var(--iz-text-muted);
+	stroke-width: .9;
+	stroke-opacity: .75;
+	vector-effect: non-scaling-stroke;
+}
+.iz-reise-grenze {
+	fill: none;
+	stroke: var(--iz-text-muted);
+	stroke-width: .5;
+	stroke-opacity: .35;
+	stroke-dasharray: 3 2.5;
+	vector-effect: non-scaling-stroke;
+}
+.iz-reise-beschriftung text {
+	fill: var(--iz-text);
+	paint-order: stroke fill;
+	stroke: var(--iz-border-soft);
+	stroke-width: 3px;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+	pointer-events: none;
+}
+.iz-reise-lbl-berg   { letter-spacing: .09em; fill-opacity: .85; }
+.iz-reise-lbl-wasser { font-style: italic; }
+
+/* --- Bedienelemente: eine ruhige Leiste ---------------------------- */
+.iz-reise-steuer {
+	position: absolute;
+	top: var(--sp-3);
+	right: var(--sp-3);
+	z-index: 3;
+	display: flex;
+	flex-direction: column;
+	background: var(--iz-weiss);
+	border: 1px solid var(--iz-border);
+	border-radius: var(--r-standard);
+	box-shadow: 0 1px 3px rgba(17, 17, 17, .10);
+	overflow: hidden;
+}
+
+.iz-reise-steuer button {
+	width: 44px;
+	height: 44px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	background: var(--iz-weiss);
+	color: var(--iz-text);
+	border: 0;
+	border-radius: 0;
+	cursor: pointer;
+}
+.iz-reise-steuer button + button { border-top: 1px solid var(--iz-border-soft); }
+.iz-reise-steuer button:hover { color: var(--iz-rot); background: var(--iz-flaeche); }
+.iz-reise-steuer button:focus-visible {
+	outline: 3px solid var(--iz-rot);
+	outline-offset: -3px;
+}
+
+/* --- Laenderfilter (⟲ 2026-10-27): Leiste oben links, nur sichtbar,
+ * wenn ein Land gewaehlt ist. Markenrot nur als Schrift und Linie. */
+.iz-reise-filter {
+	position: absolute;
+	top: var(--sp-3);
+	left: var(--sp-3);
+	z-index: 3;
+	display: flex;
+	align-items: stretch;
+	max-width: calc(100% - 44px - 3 * var(--sp-3));
+	background: var(--iz-weiss);
+	border: 1px solid var(--iz-rot);
+	border-radius: var(--r-standard);
+	box-shadow: 0 1px 3px rgba(17, 17, 17, .12);
+	overflow: hidden;
+}
+.iz-reise-filter[hidden] { display: none; }
+.iz-reise-filter__name {
+	display: flex;
+	align-items: center;
+	padding: 0 var(--sp-3);
+	font-family: var(--serif);
+	font-size: var(--fs-md);
+	color: var(--iz-text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	border-right: 1px solid var(--iz-border);
+}
+.iz-reise-filter__alle {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-2);
+	min-height: 44px;
+	padding: 0 var(--sp-3);
+	border: 0;
+	background: var(--iz-weiss);
+	color: var(--iz-rot);
+	font: inherit;
+	font-size: var(--fs-sm);
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.iz-reise-filter__alle:hover { background: var(--iz-flaeche); color: var(--iz-rot-hover); }
+.iz-reise-filter__alle:focus-visible { outline: 3px solid var(--iz-rot); outline-offset: -3px; }
+@media (max-width: 700px) {
+	.iz-reise-filter .iz-reise-filter__name {
+		white-space: normal;
+		font-size: var(--fs-base);
+		line-height: 1.2;
+		padding-block: var(--sp-1);
+	}
+	.iz-reise-filter .iz-reise-filter__alle { white-space: normal; text-align: left; line-height: 1.2; }
+}
+
+/* --- Markierungen --------------------------------------------------
+ * Sichtbar klein, Trefferflaeche 44 x 44 px. Keine Zahlen: die Groesse
+ * sagt „mehr", der Text in der Vorschau sagt „wie viele". Bedeutung
+ * nicht allein ueber Farbe - die Form unterscheidet (Punkt / Ring /
+ * drei Punkte). */
+.iz-reise-markerebene {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	pointer-events: none;
+}
+
+.iz-reise-marker {
+	position: absolute;
+	left: 0;
+	top: 0;
+	will-change: transform;
+	width: 44px;
+	height: 44px;
+	margin: -22px 0 0 -22px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	pointer-events: auto;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.iz-reise-marker::before {
+	content: "";
+	display: block;
+	transition: transform .15s ease;
+}
+
+/* Ort mit einem Bericht */
+.iz-reise-marker--ort::before {
+	width: 11px;
+	height: 11px;
+	border-radius: var(--r-rund);
+	background: var(--iz-rot);
+	box-shadow: 0 0 0 2px var(--iz-weiss), 0 1px 4px 1px rgba(17, 17, 17, .30);
+}
+
+/* Ort mit mehreren Berichten: etwas groesser, feiner Aussenring */
+.iz-reise-marker--ort.iz-reise-marker--mehr::before {
+	width: 13px;
+	height: 13px;
+	box-shadow: 0 0 0 2px var(--iz-weiss), 0 0 0 3.25px var(--iz-rot), 0 1px 5px 2px rgba(17, 17, 17, .28);
+}
+
+/* Buendel nah beieinander liegender Orte: drei kleine Punkte */
+.iz-reise-marker--buendel::before {
+	width: 24px;
+	height: 22px;
+	background:
+		radial-gradient(circle at 7px 8px,  var(--iz-rot) 0 4px, var(--iz-weiss) 4.4px 5.6px, transparent 6px),
+		radial-gradient(circle at 17px 8px, var(--iz-rot) 0 4px, var(--iz-weiss) 4.4px 5.6px, transparent 6px),
+		radial-gradient(circle at 12px 15.5px, var(--iz-rot) 0 4px, var(--iz-weiss) 4.4px 5.6px, transparent 6px);
+	filter: drop-shadow(0 1px 2px rgba(17, 17, 17, .35));
+}
+
+.iz-reise-marker:hover::before,
+.iz-reise-marker--aktiv::before {
+	transform: scale(1.3);
+}
+.iz-reise-marker--ort:hover::before,
+.iz-reise-marker--ort.iz-reise-marker--aktiv::before {
+	background: var(--iz-rot-hover);
+}
+.iz-reise-marker:hover,
+.iz-reise-marker--aktiv { z-index: 1; }
+
+.iz-reise-marker:focus-visible {
+	outline: 3px solid var(--iz-rot);
+	outline-offset: -6px;
+	border-radius: var(--r-rund);
+}
+
+/* --- Namensschild beim Darueberfahren und Bedienhinweis ----------- */
+.iz-reise-tipp {
+	position: absolute;
+	left: 0;
+	top: 0;
+	z-index: 3;
+	padding: var(--sp-1) var(--sp-2);
+	background: var(--iz-weiss);
+	border: 1px solid var(--iz-border);
+	border-radius: var(--r-klein);
+	box-shadow: 0 1px 3px rgba(17, 17, 17, .12);
+	font-size: var(--fs-xs);
+	color: var(--iz-text);
+	white-space: nowrap;
+	pointer-events: none;
+}
+.iz-reise-tipp[hidden] { display: none; }
+
+.iz-reise-hinweisbox {
+	position: absolute;
+	left: 50%;
+	bottom: var(--sp-4);
+	z-index: 5;
+	transform: translateX(-50%);
+	max-width: calc(100% - 2 * var(--sp-4));
+	padding: var(--sp-2) var(--sp-4);
+	background: var(--iz-text);
+	color: var(--iz-weiss);
+	border-radius: var(--r-standard);
+	font-size: var(--fs-sm);
+	text-align: center;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity .2s ease;
+}
+.iz-reise-hinweisbox--an { opacity: .92; }
+
+/* --- Vorschau ------------------------------------------------------ */
+.iz-reise-kachel {
+	position: absolute;
+	z-index: 4;
+	width: 300px;
+	max-height: calc(100% - 16px);
+	display: flex;
+	flex-direction: column;
+	background: var(--iz-weiss);
+	border: 1px solid var(--iz-border);
+	border-radius: var(--r-standard);
+	box-shadow: var(--iz-reise-schatten);
+	overflow: hidden;
+	color: var(--iz-text);
+}
+.iz-reise-kachel[hidden] { display: none; }
+/* Liste in der Vorschau per Finger scrollbar (die Buehne erlaubt nur pan). */
+.iz-reise-kachel { touch-action: pan-y; }
+.iz-reise-kachel--liste,
+.iz-reise-kachel--buendel { width: 340px; }
+
+.iz-reise-kachel__kopf {
+	position: relative;
+	padding: var(--sp-3) 48px var(--sp-2) var(--sp-4);
+	border-bottom: 1px solid var(--iz-border-soft);
+	flex: 0 0 auto;
+}
+
+.iz-reise-kachel__ort {
+	margin: 0;
+	font-size: var(--fs-xs);
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: var(--iz-rot);
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.iz-reise-kachel__anzahl {
+	margin: 2px 0 0;
+	font-size: var(--fs-xs);
+	color: var(--iz-text-muted);
+}
+
+.iz-reise-kachel__zu {
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: 44px;
+	height: 44px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--iz-text-muted);
+	cursor: pointer;
+}
+.iz-reise-kachel__zu:hover { color: var(--iz-rot); }
+.iz-reise-kachel__zu:focus-visible { outline: 3px solid var(--iz-rot); outline-offset: -6px; }
+
+.iz-reise-kachel a,
+.iz-reise-kachel a:link,
+.iz-reise-kachel a:visited {
+	color: inherit;
+	text-decoration: none;
+}
+.iz-reise-kachel a:focus-visible {
+	outline: 3px solid var(--iz-rot);
+	outline-offset: -3px;
+}
+
+/* Ein Bericht: Bildkarte */
+.iz-reise-kachel__beitrag { display: block; }
+.iz-reise-kachel__bild {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+	background: var(--iz-flaeche);
+}
+.iz-reise-kachel__inhalt { padding: var(--sp-3) var(--sp-4) var(--sp-4); }
+.iz-reise-kachel__titel {
+	margin: 0;
+	font-family: var(--serif);
+	font-size: var(--fs-lg);
+	font-weight: 400;
+	line-height: 1.2;
+	text-wrap: balance;
+}
+.iz-reise-kachel__beitrag:hover .iz-reise-kachel__titel { color: var(--iz-rot); }
+.iz-reise-kachel__text {
+	margin: var(--sp-2) 0 0;
+	font-size: var(--fs-sm);
+	line-height: 1.5;
+	color: var(--iz-text-muted);
+}
+.iz-reise-kachel__fuss {
+	margin: var(--sp-3) 0 0;
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: var(--sp-3);
+}
+.iz-reise-kachel__datum {
+	font-size: var(--fs-xs);
+	color: var(--iz-text-muted);
+}
+.iz-reise-kachel__mehr {
+	font-size: var(--fs-sm);
+	font-weight: 600;
+	color: var(--iz-rot);
+	white-space: nowrap;
+}
+.iz-reise-kachel__mehr::after { content: " →"; }
+
+/* Mehrere Berichte: Liste mit kleinem Bild */
+.iz-reise-kachel__liste,
+.iz-reise-kachel__orte {
+	list-style: none;
+	margin: 0;
+	padding: var(--sp-1) 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	max-height: 360px;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+/* Sichtbarer, greifbarer Scrollbalken (Rueckmeldung 27.10.). In
+   Chrome/Safari erzwingt ::-webkit-scrollbar einen dauerhaft sichtbaren
+   Balken auch dort, wo das System sonst ausblendende Balken zeigt (macOS).
+   Die Standardeigenschaften nur fuer Browser ohne diese Moeglichkeit -
+   sonst gewinnen sie in Chrome und der Balken wird wieder unsichtbar. */
+@supports not selector(::-webkit-scrollbar) {
+	.iz-reise-kachel__liste,
+	.iz-reise-kachel__orte {
+		scrollbar-width: auto;
+		scrollbar-color: var(--iz-text-muted) var(--iz-flaeche);
+	}
+}
+.iz-reise-kachel__liste::-webkit-scrollbar,
+.iz-reise-kachel__orte::-webkit-scrollbar { width: 12px; -webkit-appearance: none; }
+.iz-reise-kachel__liste::-webkit-scrollbar-track,
+.iz-reise-kachel__orte::-webkit-scrollbar-track { background: var(--iz-flaeche); }
+.iz-reise-kachel__liste::-webkit-scrollbar-thumb,
+.iz-reise-kachel__orte::-webkit-scrollbar-thumb {
+	background: var(--iz-text-muted);
+	border: 3px solid var(--iz-flaeche);
+	border-radius: 6px;
+}
+.iz-reise-kachel__zeile {
+	display: grid;
+	grid-template-columns: 64px 1fr;
+	gap: var(--sp-3);
+	align-items: center;
+	padding: var(--sp-2) var(--sp-4);
+	min-height: 44px;
+}
+.iz-reise-kachel__zeile:hover { background: var(--iz-flaeche); }
+.iz-reise-kachel__daumen {
+	display: block;
+	width: 64px;
+	height: 48px;
+	object-fit: cover;
+	border-radius: var(--r-standard);
+	background: var(--iz-flaeche);
+}
+.iz-reise-kachel__zeilentext { display: grid; gap: 2px; min-width: 0; }
+.iz-reise-kachel__zeilentitel {
+	font-family: var(--serif);
+	font-size: var(--fs-base);
+	line-height: 1.25;
+}
+.iz-reise-kachel__zeile:hover .iz-reise-kachel__zeilentitel { color: var(--iz-rot); }
+
+/* Buendel: Liste der Orte */
+.iz-reise-kachel__ortknopf {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: var(--sp-3);
+	width: 100%;
+	min-height: 44px;
+	padding: var(--sp-2) var(--sp-4);
+	border: 0;
+	background: none;
+	text-align: left;
+	color: var(--iz-text);
+	font: inherit;
+	cursor: pointer;
+}
+.iz-reise-kachel__ortknopf:hover { background: var(--iz-flaeche); }
+.iz-reise-kachel__ortknopf:hover .iz-reise-kachel__ortname { color: var(--iz-rot); }
+.iz-reise-kachel__ortknopf:focus-visible { outline: 3px solid var(--iz-rot); outline-offset: -3px; }
+.iz-reise-kachel__ortname {
+	font-family: var(--serif);
+	font-size: var(--fs-md);
+}
+.iz-reise-kachel__ortzahl { font-size: var(--fs-xs); color: var(--iz-text-muted); white-space: nowrap; }
+
+/* Telefon: Vorschau als Leiste am unteren Rand der Karte */
+@media (max-width: 700px) {
+	.iz-reise-kachel,
+	.iz-reise-kachel--liste,
+	.iz-reise-kachel--buendel {
+		left: var(--sp-2) !important;
+		right: var(--sp-2);
+		top: auto !important;
+		bottom: var(--sp-2);
+		width: auto;
+		max-height: 72%;
+	}
+	.iz-reise-kachel--einzel .iz-reise-kachel__beitrag {
+		display: grid;
+		grid-template-columns: 104px 1fr;
+	}
+	.iz-reise-kachel--einzel .iz-reise-kachel__bild {
+		height: 100%;
+		min-height: 104px;
+		aspect-ratio: auto;
+	}
+	.iz-reise-kachel__inhalt { padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+	.iz-reise-kachel__titel  { font-size: var(--fs-md); }
+	.iz-reise-kachel__text   { display: none; }
+	.iz-reise-kachel__liste,
+	.iz-reise-kachel__orte { max-height: none; }
+}
+
+/* --- Die Liste unter der Karte -------------------------------------
+ * Sie ist NICHT der Behelf, sondern die eigentliche Seite (ohne
+ * JavaScript, Vorleseprogramme, Suchmaschinen). */
+.iz-reise-liste {
+	margin-top: var(--sp-12);
+}
+
+.iz-reise-liste h2 {
+	font-family: var(--serif);
+	font-size: var(--fs-xl);
+	font-weight: 400;
+	line-height: 1.2;
+	margin: 0 0 var(--sp-4);
+	text-wrap: balance;
+}
+
+.iz-reise-liste__hinweis {
+	color: var(--iz-text-muted);
+	font-size: var(--fs-sm);
+	margin: 0 0 var(--sp-4);
+}
+
+.iz-reise-laender {
+	border-top: 1px solid var(--iz-border);
+}
+
+.iz-reise-land {
+	border-bottom: 1px solid var(--iz-border);
+}
+
+.iz-reise-land > summary {
+	list-style: none;
+	cursor: pointer;
+	display: grid;
+	grid-template-columns: 1fr 24px;
+	column-gap: var(--sp-4);
+	row-gap: 2px;
+	align-items: center;
+	padding: var(--sp-4) 0;
+	min-height: 44px;
+}
+.iz-reise-land > summary::-webkit-details-marker { display: none; }
+.iz-reise-land > summary::after {
+	content: "";
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	justify-self: center;
+	width: 9px;
+	height: 9px;
+	border-right: 1.5px solid var(--iz-text-muted);
+	border-bottom: 1.5px solid var(--iz-text-muted);
+	transform: translateY(-3px) rotate(45deg);
+	transition: transform .2s ease;
+}
+.iz-reise-land[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.iz-reise-land > summary:hover .iz-reise-land__name { color: var(--iz-rot); }
+.iz-reise-land > summary:focus-visible {
+	outline: 3px solid var(--iz-rot);
+	outline-offset: 2px;
+	border-radius: var(--r-standard);
+}
+
+.iz-reise-land__kopf {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--sp-1) var(--sp-3);
+}
+.iz-reise-land__name {
+	font-family: var(--serif);
+	font-size: var(--fs-lg);
+	line-height: 1.2;
+	color: var(--iz-text);
+}
+.iz-reise-land__anzahl {
+	font-size: var(--fs-sm);
+	color: var(--iz-text-muted);
+	font-variant-numeric: tabular-nums;
+}
+.iz-reise-land__orte {
+	grid-column: 1;
+	font-size: var(--fs-sm);
+	color: var(--iz-text-muted);
+	line-height: 1.45;
+}
+
+/* Knopf „Land auf der Karte zeigen" */
+.iz-reise-zeigen { display: none; }
+.iz-reise--js .iz-reise-zeigen { display: inline-flex; }
+
+.iz-reise-land__karte {
+	align-items: center;
+	gap: var(--sp-2);
+	min-height: 44px;
+	margin: calc(-1 * var(--sp-2)) 0 var(--sp-2);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--iz-rot);
+	font: inherit;
+	font-size: var(--fs-sm);
+	font-weight: 600;
+	cursor: pointer;
+}
+.iz-reise-land__karte:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.iz-reise-land__karte:focus-visible { outline: 3px solid var(--iz-rot); outline-offset: 2px; border-radius: var(--r-standard); }
+
+/* Bildkarten */
+.iz-reise-eintraege {
+	list-style: none;
+	margin: 0;
+	padding: 0 0 var(--sp-8);
+	display: grid;
+	gap: var(--sp-6) var(--sp-6);
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr));
+}
+
+.iz-reise-eintrag {
+	position: relative;
+	margin: 0;
+}
+
+.iz-reise-eintrag__link,
+.iz-reise-eintrag__link:link,
+.iz-reise-eintrag__link:visited {
+	display: grid;
+	gap: var(--sp-3);
+	align-content: start;
+	color: var(--iz-text);
+	text-decoration: none;
+}
+.iz-reise-eintrag__link:focus-visible {
+	outline: 3px solid var(--iz-rot);
+	outline-offset: 4px;
+	border-radius: var(--r-standard);
+}
+
+.iz-reise-eintrag__bild {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 2;
+	object-fit: cover;
+	border-radius: var(--r-standard);
+	background: var(--iz-flaeche);
+	transition: opacity .2s ease;
+}
+/* Ein WebP-Plugin legt das Bild in ein <picture> und gibt diesem die
+   Klasse - dann muss das innere <img> die Flaeche fuellen. */
+.iz-reise picture.iz-reise-eintrag__bild { position: relative; overflow: hidden; }
+.iz-reise .iz-reise-eintrag picture.iz-reise-eintrag__bild > img {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	object-fit: cover;
+}
+.iz-reise-eintrag__bild--leer {
+	border: 1px solid var(--iz-border-soft);
+}
+.iz-reise-eintrag__link:hover .iz-reise-eintrag__bild { opacity: .88; }
+
+.iz-reise-eintrag__text { display: grid; gap: var(--sp-1); }
+
+.iz-reise-eintrag__ort {
+	font-size: var(--fs-xs);
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: var(--iz-rot);
+	font-weight: 600;
+}
+.iz-reise-eintrag__titel {
+	font-family: var(--serif);
+	font-size: var(--fs-md);
+	line-height: 1.3;
+	text-wrap: balance;
+}
+.iz-reise-eintrag__link:hover .iz-reise-eintrag__titel { color: var(--iz-rot); }
+.iz-reise-eintrag__datum {
+	font-size: var(--fs-xs);
+	color: var(--iz-text-muted);
+}
+
+/* „Auf der Karte zeigen" am Eintrag: runder Knopf auf dem Bild */
+.iz-reise-eintrag .iz-reise-zeigen {
+	position: absolute;
+	top: var(--sp-2);
+	right: var(--sp-2);
+	width: 44px;
+	height: 44px;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 1px solid var(--iz-border);
+	border-radius: var(--r-rund);
+	background: var(--iz-weiss);
+	color: var(--iz-rot);
+	box-shadow: 0 1px 3px rgba(17, 17, 17, .15);
+	cursor: pointer;
+	opacity: .94;
+}
+.iz-reise-eintrag .iz-reise-zeigen span {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+.iz-reise-eintrag .iz-reise-zeigen:hover { border-color: var(--iz-rot); opacity: 1; }
+.iz-reise-eintrag .iz-reise-zeigen:focus-visible { outline: 3px solid var(--iz-rot); outline-offset: 2px; }
+
+/* Telefon: Eintraege als Zeilen mit kleinem Bild */
+@media (max-width: 700px) {
+	.iz-reise-eintraege {
+		grid-template-columns: 1fr;
+		gap: var(--sp-4);
+		padding-bottom: var(--sp-6);
+	}
+	.iz-reise-eintrag {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-2);
+	}
+	.iz-reise-eintrag__link,
+	.iz-reise-eintrag__link:link,
+	.iz-reise-eintrag__link:visited {
+		flex: 1 1 auto;
+		min-width: 0;
+		grid-template-columns: 112px 1fr;
+		align-items: center;
+	}
+	.iz-reise-eintrag__bild { aspect-ratio: 4 / 3; }
+	.iz-reise-eintrag__titel { font-size: var(--fs-base); }
+	.iz-reise-eintrag .iz-reise-zeigen {
+		position: static;
+		flex: 0 0 44px;
+		border-color: var(--iz-border-soft);
+		box-shadow: none;
+	}
+}
+
+/* --- Herkunft der Geodaten: leise am Schluss ------------------------ */
+.iz-reise-hinweis {
+	margin-top: var(--sp-12);
+	padding-top: var(--sp-4);
+	border-top: 1px solid var(--iz-border-soft);
+	max-width: 60rem;
+}
+.iz-reise-hinweis p {
+	margin: 0 0 var(--sp-2);
+	font-size: var(--fs-xs);
+	line-height: 1.6;
+	color: var(--iz-text-muted);
+}
+.iz-reise-hinweis p:last-child { margin-bottom: 0; }
+.iz-reise-hinweis strong { font-weight: 600; color: var(--iz-text); }
+
+.iz-reise-nur-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.iz-reise *,
+	.iz-reise *::before,
+	.iz-reise *::after {
+		transition: none !important;
+		animation: none !important;
+	}
+}
+
+/* 2026-10-28 (Meldung Christian, iPhone): Am Ende der Liste in der Vorschau darf der
+   Finger die Seite weiterschieben; vorher hielt „contain" die Seite fest, und der letzte
+   Link blieb hinter der Adressleiste. */
+@media (max-width: 700px) {
+	.iz-reise-kachel__liste,
+	.iz-reise-kachel__orte { overscroll-behavior: auto; }
+}
